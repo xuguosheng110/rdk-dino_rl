@@ -4,13 +4,33 @@
 <title>小鸭出游 · RDK Dino</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1000px;padding:24px 18px 120px;background:#f4f2e9;color:#193b35;font:16px system-ui,sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small{font:bold 12px monospace;letter-spacing:2px}h1{margin:6px 0;font-size:34px}button,a,input{font:inherit;min-height:46px;border:1px solid #c4d4cb;border-radius:14px;padding:11px 16px;color:inherit;background:white;text-decoration:none;cursor:pointer}button:active,button.on,.primary{background:#115e50;color:white}button:disabled{opacity:.45}a{background:transparent}section{background:#fffdf7;border-radius:23px;padding:18px;margin-top:16px}h2{font-size:17px;margin:0 0 12px}nav button,nav input{flex:1;min-width:110px}#stage{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:18px 0}article{background:#d6e9d6;padding:14px;border-radius:18px;min-height:127px}article:nth-child(even){background:#ffdda1}article strong{font:32px monospace}article div{margin-top:14px;font-size:14px;overflow-wrap:anywhere}footer{position:fixed;bottom:0;left:0;right:0;padding:14px 20px;background:#f4f2e9;display:flex;justify-content:center}#panic{font-weight:bold;background:#bb3026;color:#fff;width:min(96vw,960px);font-size:20px}#line{color:#425b52;line-height:1.7}#answer{overflow-wrap:anywhere}#mic{touch-action:none}#mic.live{background:#ce4d27;color:white}p{margin:10px 0 0}#scope{font-weight:bold}canvas{width:100%;height:auto;aspect-ratio:4.18;background:#183c36;border-radius:16px} @media(max-width:620px){#stage{grid-template-columns:repeat(2,1fr)}article{min-height:96px}nav button{min-width:87px}h1{font-size:28px}}
+.guide{margin:12px 0 16px;font-size:15px;line-height:1.6}
+.guide p{padding:10px 12px;margin:6px 0;background:#f1f3ec;border-radius:12px}
+.guide p.current{background:#d6e9d6;box-shadow:inset 4px 0 #217356}
+#source{font-weight:650;color:#145548}
+.hint{font-size:14px;line-height:1.5;color:#425b52;margin:0 0 12px}
+button:disabled{cursor:default;background:#f3f1ec;color:#615f59;opacity:1;border-color:#e0dfd7}
+#scope,#line,#answer{overflow-wrap:anywhere;min-width:0}
+@media(max-width:620px){section{padding:15px}.guide{font-size:14px}nav button{padding:10px 12px}}
 </style>
 <header><div><small>RDK DINO · 04</small><h1>带鸭子出去玩</h1></div><a id="viewer" target="_blank" rel="noopener">打开 3D ↗</a></header>
 <div class="row"><div id="scope">连接中…</div><span id="line"></span></div>
 <div id="stage"></div>
 <canvas width="920" height="220" id="map"></canvas>
-<section><h2>01　队形与巡游</h2><nav id="forms"></nav><p></p><nav id="modes"></nav></section>
-<section><h2>02　花式表演</h2><nav id="shows"></nav></section>
+<section aria-labelledby="formationTitle">
+<h2 id="formationTitle">01　队形与巡游</h2>
+<div class="guide" id="modeGuide">
+<div id="source" role="status">正在确认控制模式…</div>
+<p id="chainGuide"><strong>实机 · 机载链式</strong><br>竖列、V 字侧偏、蛇形、斜排、坐下、起立和拍翅。保持纵距，丢标停步，不能保证正横排。</p>
+<p id="topGuide"><strong>实机 · 标定顶视</strong><br>精准并肩横排、点名、人浪和转圈必须使用标定好的顶视。表演前须校验间距。</p>
+</div>
+<nav id="modes" aria-label="巡游与感知模式"></nav>
+<p class="hint" id="formHint"></p>
+<nav id="forms" aria-label="选择队形" aria-describedby="modeGuide formHint"></nav>
+</section>
+<section><h2>02　花式表演</h2>
+<p class="hint" id="showHint">实机点名、人浪、转圈须先标定顶视并校验间距。</p>
+<nav id="shows" aria-label="选择动作" aria-describedby="showHint"></nav></section>
 <section><h2>03　听我说</h2><nav><button id="mic" class="primary">开始录音</button><input id="phrase" maxlength="100" placeholder="试试「开始点名」"><button id="send">发送</button><button id="listen">四机试听</button></nav><p id="help"></p><p id="answer" role="status"></p></section>
 <footer><button id="panic">急停　/　全队锁定</button></footer>
 <script>
@@ -38,9 +58,9 @@ async function issue(value,path='command'){
  if(d.command==='stop')silence()
  }catch(err){write('answer','请求失败，请检查现场安全 · '+err)}
 }
-const names={line:'竖列',abreast:'横排',vee:'大雁 V 字',square:'方阵',circle:'围圈',cruise:'出发',hold:'原地等候',roll_call:'点名报数',wave:'波浪舞',snake:'蛇形游行',spin_cheer:'转圈欢呼',sit:'坐下',stand:'起立',flap:'拍翅膀',chain:'机载链式',overhead:'顶视定位',reset_sim:'仿真解锁'};
+const names={line:'竖列',abreast:'横排',vee:'大雁 V 字',square:'方阵',circle:'围圈',cruise:'出发',hold:'原地等候',roll_call:'点名报数',wave:'波浪舞（人浪）',snake:'蛇形游行',spin_cheer:'转圈欢呼',sit:'坐下',stand:'起立',flap:'拍翅膀',chain:'机载链式',overhead:'顶视定位',reset_sim:'仿真解锁'};
 for(const [id,keys] of Object.entries({forms:'line abreast vee square circle',modes:'cruise hold chain overhead reset_sim',shows:'roll_call wave snake spin_cheer sit stand flap'})){
- for(const key of keys.split(' ')){const b=document.createElement('button');b.dataset.key=key;b.textContent=names[key];b.onclick=()=>issue(key);el(id).append(b)}
+ for(const key of keys.split(' ')){const b=document.createElement('button');b.dataset.key=key;b.disabled=true;b.textContent=names[key];b.onclick=()=>issue(key);el(id).append(b)}
 }
 for(let i=0;i<4;i++){let a=document.createElement('article');a.innerHTML='<strong>0'+(i+1)+'</strong><div id="d'+i+'"></div>';el('stage').append(a)}
 el('panic').onclick=()=>issue('','stop');
@@ -54,19 +74,45 @@ function draw(s){
  c.save();c.translate(695+156*((a-x)*Math.cos(h)+(b-y)*Math.sin(h)),110-95*((b-y)*Math.cos(h)-(a-x)*Math.sin(h)));
  c.fillStyle=i===4?'#ffab56':'#d5f3c6';c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.fill();c.fillStyle='#183c36';c.fillText(i===4?'★':i+1,-7,6);c.restore()}
 }
+const chainNames={abreast:'斜排',vee:'V 字侧偏',square:'方阵侧偏',circle:'围圈侧偏'};
+const topShows=['roll_call','wave','spin_cheer'];
+function renderMode(s,sim){
+ const chain=!sim&&s.mode==='chain';
+ const observing=!sim&&!s.enabled;
+ const mode=sim?'仿真':observing?'实机观察':'实机已解锁';
+ const label=k=>(chain&&chainNames[k])||names[k]||'';
+ write('scope',mode+' · '+(s.locked?'急停锁定':label(s.form)+' '+label(s.show)));
+ write('source',sim?'当前为仿真演练，使用虚拟位姿，不驱动真机。':
+  mode+' · '+names[s.mode]+(observing?'，仅可切换感知模式。':s.tracked?'，目标可见。':'，目标缺失，已停步。'));
+ el('chainGuide').classList.toggle('current',chain);
+ el('topGuide').classList.toggle('current',!sim&&!chain);
+ write('formHint',sim?'以下队形仅在仿真中演练。':chain?
+  '“横排”口令对应斜排。方阵和围圈也只做侧偏跟随。':'确认四角标定及五张标牌可见后再出发。');
+ write('showHint',(sim?'仿真可演练全部动作。':chain?'链式可选蛇形、坐站和拍翅。':'')+
+  '实机点名、人浪、转圈须先标定顶视并校验间距。');
+ el('phrase').placeholder=chain?'试试「请你拍翅膀」':'试试「开始点名」';
+ for(const b of document.querySelectorAll('[data-key]')){
+  const k=b.dataset.key,selector=['overhead','chain'].includes(k);
+  const restricted=chain&&topShows.includes(k);
+  const title=label(k)+(restricted?' · 需顶视':'');
+  if(b.textContent!==title)b.textContent=title;
+  b.classList.toggle('on',[s.form,s.show,s.mode].includes(k));
+  b.hidden=k==='reset_sim'?!(sim&&s.locked):sim&&selector;
+  b.disabled=(s.locked&&k!=='reset_sim')||restricted||(observing&&!selector);
+ }
+}
 async function refresh(){
  try{
  const s=await (await fetch('/api/state',{cache:'no-store'})).json(),sim=!!s.simulation;
- write('scope',(sim?'仿真':s.enabled?'实机已解锁':'实机观察')+' · '+(s.locked?'急停锁定':names[s.form]+' '+(names[s.show]||'')));
+ renderMode(s,sim);
  write('line',s.alarms.join(' ')||(sim?s.note:names[s.mode]+' · '+(s.tracked?'目标可见':'目标缺失')+' · '+s.note));
  el('viewer').hidden=!sim;el('map').hidden=!sim;el('listen').hidden=!sim;
  if(sim)draw(s.simulation);
  if(s.locked)silence();
- document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.classList.toggle('on',[s.form,s.show,s.mode].includes(k));b.hidden=k==='reset_sim'?!(sim&&s.locked):sim&&['overhead','chain'].includes(k); b.disabled=s.locked&&k!=='reset_sim'});
  s.bubbles.forEach((v,i)=>write('d'+i,v.replace(/chat|flap|kick_left|kick_right|crouch|sit|stand/g,k=>({chat:'说话',flap:'拍翅',kick_left:'踢左脚',kick_right:'踢右脚',crouch:'蹲起',sit:'坐下',stand:'起立'})[k])||(s.locked?'锁定':sim?(names[s.show]||names[s.form]):s.robots[i].locked?'单机锁定':s.robots[i].fallen?'跌倒等待':s.robots[i].ready?'就绪':'未就绪')));
  if(sim)for(const e of s.events)if(e.id>last)play(e);
  if(!sim&&!document.hidden)await post('heartbeat');
- }catch{write('scope','连接中断，请现场检查');silence()}
+ }catch{write('scope','连接中断，请现场检查');write('source','连接中断，无法确认当前模式。');for(const b of document.querySelectorAll('[data-key]'))b.disabled=true;silence()}
  setTimeout(refresh,160)
 }
 refresh();
